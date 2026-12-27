@@ -81,6 +81,7 @@ tr:hover td { background: #f5f6ed; }
 .catalog-icon { color: #31593f; background: #e5edde; }
 .field input, .field select { border-color: #bccabf; background: #fffefa; color: #25342b; border-radius: 8px; }
 .text-button { color: #31593f; }
+.text-button.danger { color: #963c3a; }
 .feedback.empty { background: #f1f2ea; color: #56685d; }
 .spinner { border-color: #e1e7dc; border-top-color: #31593f; }
 .schedule-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
