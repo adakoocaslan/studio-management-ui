@@ -18,9 +18,9 @@ function TodaySchedule({ sessions, selectedRoom, onRoomChange }) {
   return <>
     <div className="schedule-controls">
       <label className="field">
-        <span>Salona göre filtrele</span>
+        <span>Odaya göre filtrele</span>
         <select value={room} onChange={(event) => onRoomChange(event.target.value)}>
-          <option value="">Tüm salonlar</option>
+          <option value="">Tüm kayıt odaları</option>
           {rooms.map((name) => <option key={name} value={name}>{name}</option>)}
         </select>
       </label>
@@ -42,10 +42,10 @@ export default function HomePage() {
       <div className="studio-welcome-copy">
         <p className="studio-kicker"><span /> {dateLabel(studioDate())}</p>
         <h1 id="home-title">Genel Bakış</h1>
-        <p>Bugünün derslerini görün, yeni oturum planlayın ve üyelerinizi yönetin.</p>
+        <p>Kayıt ve prova rezervasyonlarınızı planlayın, müzisyenlerinizi ve stüdyonuzu yönetin.</p>
         <div className="studio-actions">
-          <a className="button studio-action-solid" href="#sessions/new"><Icon name="plus" size={18} /> Yeni oturum</a>
-          <a className="button studio-action-outline" href="#members/new"><Icon name="member-add" size={18} /> Yeni üye</a>
+          <a className="button studio-action-solid" href="#sessions/new"><Icon name="plus" size={18} /> Yeni rezervasyon</a>
+          <a className="button studio-action-outline" href="#members/new"><Icon name="member-add" size={18} /> Yeni müzisyen</a>
         </div>
       </div>
       <svg className="studio-motion" viewBox="0 0 420 236" fill="none" aria-hidden="true">
@@ -63,24 +63,25 @@ export default function HomePage() {
 
     <section aria-label="Stüdyo özeti" className="studio-overview">
       <Resource resource={summary}>{(data) => <div className="stats-grid">
-        <StatCard label="Salon" value={data.rooms} icon="rooms" tone="purple" href="#rooms" />
-        <StatCard label="Üye" value={data.members} icon="members" tone="blue" href="#members" />
-        <StatCard label="Eğitmen" value={data.trainers} icon="trainers" tone="green" href="#trainers" />
+        <StatCard label="Kayıt Odası" value={data.rooms} icon="rooms" tone="purple" href="#rooms" />
+        <StatCard label="Müzisyen" value={data.members} icon="members" tone="blue" href="#members" />
+        <StatCard label="Ses Teknisyeni" value={data.trainers} icon="trainers" tone="green" href="#trainers" />
       </div>}</Resource>
     </section>
 
     <section className="panel schedule-panel" aria-labelledby="today-title">
       <div className="panel-heading">
-        <div><span className="eyebrow">DERS PROGRAMI</span><h2 id="today-title">Bugünkü oturumlar</h2></div>
+        <div><span className="eyebrow">STÜDYO REZERVASYONLARI</span><h2 id="today-title">Bugünkü rezervasyonlar</h2></div>
         <div className="schedule-actions">
           <button className="icon-button schedule-refresh" type="button" aria-label="Genel bakışı yenile" title="Genel bakışı yenile" onClick={() => { summary.reload(); sessions.reload(); }}><Icon name="refresh" size={19} /></button>
           <a className="button secondary" href="#sessions">Tüm program <Icon name="arrow" size={16} /></a>
         </div>
       </div>
-      <Resource resource={sessions} empty="Bugün için planlanmış ders yok. Yeni oturum ekleyebilir veya tüm programı açabilirsiniz.">
+      <Resource resource={sessions} empty="Bugün için planlanmış rezervasyon yok. Yeni rezervasyon ekleyebilir veya tüm programı açabilirsiniz.">
         {(data) => <TodaySchedule sessions={data} selectedRoom={selectedRoom} onRoomChange={setSelectedRoom} />}
       </Resource>
       <div className="panel-footnote">Saatler Türkiye saatine göre gösterilir.<span className="mobile-table-note"> Tabloyu yana kaydırabilirsiniz.</span></div>
     </section>
   </>;
 }
+

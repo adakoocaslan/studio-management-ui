@@ -1,8 +1,8 @@
 // Üye listesini, aramayı ve üye ekleme veya düzenleme ekranını yönetir.
 import { useCallback, useState } from 'react';
-import { createMember, getMemberById, getMembers, updateMember } from '../services/member.service.js';
+import { createMember, deleteMember, getMemberById, getMembers, updateMember } from '../services/member.service.js';
 import useResource from '../hooks/useResource.js';
-import { PageHeading, Resource } from '../components/Feedback.jsx';
+import { ErrorMessage, PageHeading, Resource } from '../components/Feedback.jsx';
 import EditForm, { nameField } from '../components/EditForm.jsx';
 import Icon from '../components/Icon.jsx';
 
@@ -35,6 +35,27 @@ export default function MembersPage({ startCreating = false }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(startCreating ? {} : null);
   const [notice, setNotice] = useState('');
+  const [deletingId, setDeletingId] = useState(null);
+  const [deleteError, setDeleteError] = useState(null);
+
+  async function remove(member) {
+    // Yanlışlıkla silmeyi önlemek için önce onay isteriz.
+    if (!window.confirm(`${member.name} (#${member.id}) silinsin mi? Ders kayıtları ve aidatları da silinir.`)) return;
+    setNotice('');
+    setDeleteError(null);
+    setDeletingId(member.id);
+    try {
+      await deleteMember(member.id);
+      setEditing((current) => (current?.id === member.id ? null : current));
+      setNotice(`${member.name} silindi.`);
+      members.reload();
+    } catch (error) {
+      setDeleteError(error);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   return (
     <>
       <PageHeading
@@ -61,6 +82,7 @@ export default function MembersPage({ startCreating = false }) {
           {notice}
         </p>
       )}
+      <ErrorMessage error={deleteError} />
       {editing && (
         <MemberEditor
           key={editing.id || 'new'}
@@ -132,6 +154,14 @@ export default function MembersPage({ startCreating = false }) {
                             <a className="text-button" href={`#dues/${member.id}`}>
                               Aidatlar
                             </a>
+                            <button
+                              className="text-button danger"
+                              onClick={() => remove(member)}
+                              disabled={deletingId !== null}
+                              aria-label={`${member.name} kaydını sil`}
+                            >
+                              {deletingId === member.id ? 'Siliniyor…' : 'Sil'}
+                            </button>
                           </div>
                         </td>
                       </tr>

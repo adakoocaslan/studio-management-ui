@@ -38,3 +38,58 @@ Doğrulamak için Swagger’da `GET /api/members/getMembers` isteğini çalışt
 - **Yeni oturum** ve **Yeni üye** bağlantıları ilgili formu açar.
 - **Bugünkü oturumlar** bölümünde salon seçimi, yüklenen listeyi ek bir API isteği olmadan filtreler.
 - Üye listesindeki arama, ad veya tam üye numarasıyla çalışır.
+# Music Studio Management UI
+
+## Proje Hakkında
+
+Müzik stüdyolarının günlük yönetim işlemlerini kolaylaştırmak amacıyla geliştirilmiş web uygulamasıdır.
+
+## Kullanılan Teknolojiler
+
+- React
+- Vite
+- JavaScript
+- HTML ve CSS
+- REST API
+- Git ve GitHub
+
+## Uygulama Özellikleri
+
+- Yönetici giriş ve çıkış ekranı
+- Ana kontrol paneli
+- Müzisyen yönetimi
+- Rezervasyon yönetimi
+- Rezervasyon kayıtları
+- Kayıt odaları
+- Ses teknisyenleri
+- Hizmet türleri
+- Üyelik ödemeleri
+- Teknisyen ödemeleri
+- Haftalık ve aylık finans raporları
+- Koyu temalı kullanıcı arayüzü
+
+## Kurulum ve Çalıştırma
+
+1. Node.js yüklenir.
+2. `npm install` komutu çalıştırılır.
+3. Backend API başlatılır.
+4. `npm run dev` komutu çalıştırılır.
+5. Tarayıcıdan http://localhost:5173 adresi açılır.
+
+## API Bağlantısı
+
+Varsayılan API adresi: http://localhost:5284
+
+Veritabanı işlemleri doğrudan React üzerinden değil, C# API üzerinden gerçekleştirilir.
+
+## Backend Projesi
+
+https://github.com/adakoocaslan/studio-management-api
+
+## Geliştirici
+
+Adanur Koçaslan — Bilgisayar Programcılığı
+
+## Proje Durumu
+
+React derlemesi başarılıdır. Kaynak kodlar developer dalına yüklenmiştir. Kapsamlı fonksiyon testleri henüz tamamlanmamıştır.
