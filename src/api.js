@@ -1,5 +1,6 @@
 // Servislerin ortak istek adresini, JSON yanıtını ve hata mesajlarını yönetir.
-export const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5284').replace(/\/+$/, '');
+export const API_URL = (import.meta.env?.VITE_API_URL || 'http://localhost:5050').replace(/\/+$/, '');
+
 export class ApiError extends Error {
   constructor(message, status = 0, details = []) {
     super(message);
@@ -12,7 +13,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
   let response;
   try {
     // API'nin ana adresini servisten gelen yolla birleştirip isteği göndeririz.
-    response = await fetch(`${API_URL}${path}`, { credentials: "include",
+    response = await fetch(`${API_URL}${path}`, {
       method,
       signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000),
       headers: body === undefined ? { Accept: 'application/json' } : { Accept: 'application/json', 'Content-Type': 'application/json' },
@@ -28,7 +29,7 @@ export async function request(path, { method = 'GET', body, signal } = {}) {
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const details = data?.errors ? Object.values(data.errors).flat() : [];
-    throw new ApiError(data?.message || data?.detail || data?.title || ({ 404: 'Kayıt veya endpoint bulunamadı.', 503: 'Veritabanına şu anda erişilemiyor.' }[response.status]) || 'API isteği tamamlanamadı.', response.status, details);
+    throw new ApiError(data?.detail || data?.title || ({ 404: 'Kayıt veya endpoint bulunamadı.', 503: 'Veritabanına şu anda erişilemiyor.' }[response.status]) || 'API isteği tamamlanamadı.', response.status, details);
   }
   if (data === null) throw new ApiError('API beklenen JSON yanıtını döndürmedi.', response.status);
   return data;
@@ -43,5 +44,3 @@ export function studioDate() {
 
 export const money = (value) => new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' }).format(value);
 export const dateLabel = (date) => new Intl.DateTimeFormat('tr-TR', { dateStyle: 'long', timeZone: 'Europe/Istanbul' }).format(new Date(`${date}T12:00:00+03:00`));
-
-

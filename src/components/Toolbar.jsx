@@ -11,8 +11,6 @@ export default function Toolbar({ pageLabel, menuOpen, toggleMenu }) {
       <span className="toolbar-divider" aria-hidden="true">/</span>
       <strong>{pageLabel}</strong>
     </div>
-    <a className="toolbar-program" href="#sessions"><Icon name="calendar" size={17} /> <span>Rezervasyon Programı</span></a>
+    <a className="toolbar-program" href="#sessions"><Icon name="calendar" size={17} /> <span>Ders programı</span></a>
   </header>;
 }
-
-

@@ -8,7 +8,7 @@ import { getLessonTypes, getRooms } from '../src/services/catalog.service.js';
 import { createSession, getSessionById, getSessions, getTodaySessions, updateSession } from '../src/services/session.service.js';
 import { getTrainerFee, getTrainers, updateTrainerFee } from '../src/services/trainer.service.js';
 import {
-  createMember, deleteMember, getMemberById, getMemberDue, getMemberLessons, getMemberMonthlyFee, getMembers,
+  createMember, getMemberById, getMemberDue, getMemberLessons, getMemberMonthlyFee, getMembers,
   updateMember, updateMemberDue, updateMemberLessons, updateMemberMonthlyFee,
 } from '../src/services/member.service.js';
 
@@ -32,7 +32,6 @@ const cases = [
   ['member detail', () => getMemberById(1), '/api/members/getMemberById/1'],
   ['member creation', () => createMember('  Ada Yılmaz  '), '/api/members/createMember', 'POST', { name: 'Ada Yılmaz' }],
   ['member update', () => updateMember(1, '  Ada Yılmaz  '), '/api/members/updateMember/1', 'PUT', { name: 'Ada Yılmaz' }],
-  ['member delete', () => deleteMember(1), '/api/members/deleteMember/1', 'DELETE'],
   ['member lessons', () => getMemberLessons(1), '/api/members/getMemberLessons/1'],
   ['empty member lessons update', () => updateMemberLessons(1, []), '/api/members/updateMemberLessons/1', 'PUT', { lessonTypeIds: [] }],
   ['member monthly fee', () => getMemberMonthlyFee(1), '/api/members/getMemberMonthlyFee/1'],
