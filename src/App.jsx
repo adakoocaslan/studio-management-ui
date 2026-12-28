@@ -1,3 +1,4 @@
+import FinancePage from './pages/FinancePage.jsx';
 // Adresin # işaretinden sonraki kısmına göre görüntülenecek sayfayı seçer.
 import { useEffect, useState } from 'react';
 import DashboardLayout from './layouts/DashboardLayout.jsx';
@@ -20,9 +21,11 @@ export default function App() {
   let content;
   if (page === 'home') content = <HomePage/>;
   else if (['rooms', 'trainers', 'lessons'].includes(page)) content = <CatalogPage key={page} kind={page}/>;
+  else if (page === 'finance') content = <FinancePage/>;
   else if (page === 'sessions') content = <SessionsPage key={route} startCreating={memberId === 'new'}/>;
   else if (page === 'members') content = <MembersPage key={route} startCreating={memberId === 'new'}/>;
   else if (['registrations', 'dues'].includes(page)) content = <MemberRecordsPage key={page} kind={page} memberId={memberId}/>;
   else content = <section className="panel form-panel"><h1>Sayfa bulunamadı</h1><a href="#home" className="button primary">Genel Bakış’a dön</a></section>;
   return <DashboardLayout page={page}>{content}</DashboardLayout>;
 }
+

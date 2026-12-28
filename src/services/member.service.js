@@ -1,29 +1,58 @@
-// Üye, ders kaydı ve aidat isteklerinin adreslerini ve gönderilen veriyi tanımlar.
+
 import { request } from '../api.js';
 
-// Üye listesi bu adresten alınır. Network'te getMembers olarak görünür.
-export function getMembers(options) {
-  return request('/api/members/getMembers', options);
+function normalizeMember(member) {
+  return {
+    ...member,
+    name: member.fullName
+  };
 }
 
-export function getMemberById(memberId, options) {
-  return request(`/api/members/getMemberById/${memberId}`, options);
+export async function getMembers(options) {
+  const members = await request('/api/Studio/members', options);
+  return members.map(normalizeMember);
 }
 
-// Yeni üyenin adı, POST isteğinin gövdesine yazılır.
-export function createMember(name) {
-  return request('/api/members/createMember', { method: 'POST', body: { name: name.trim() } });
+export async function getMemberById(memberId, options) {
+  const member = await request(
+    `/api/Studio/members/${memberId}`, options
+  );
+  return normalizeMember(member);
 }
 
-export function updateMember(memberId, name) {
-  return request(`/api/members/updateMember/${memberId}`, {
-    method: 'PUT',
-    body: { name: name.trim() },
+export async function createMember(name) {
+  const member = await request('/api/Studio/members', {
+    method: 'POST',
+    body: {
+      fullName: name.trim(),
+      membershipType: 'Standart',
+      monthlyFee: 0
+    }
   });
+
+  return normalizeMember(member);
+}
+
+export async function updateMember(memberId, name) {
+  const current = await getMemberById(memberId);
+
+  await request(`/api/Studio/members/${memberId}`, {
+    method: 'PUT',
+    body: {
+      id: memberId,
+      fullName: name.trim(),
+      membershipType: current.membershipType,
+      monthlyFee: current.monthlyFee
+    }
+  });
+
+  return getMemberById(memberId);
 }
 
 export function deleteMember(memberId) {
-  return request(`/api/members/deleteMember/${memberId}`, { method: 'DELETE' });
+  return request(`/api/Studio/members/${memberId}`, {
+    method: 'DELETE'
+  });
 }
 
 export function getMemberLessons(memberId, options) {
@@ -33,7 +62,7 @@ export function getMemberLessons(memberId, options) {
 export function updateMemberLessons(memberId, lessonTypeIds) {
   return request(`/api/members/updateMemberLessons/${memberId}`, {
     method: 'PUT',
-    body: { lessonTypeIds },
+    body: { lessonTypeIds }
   });
 }
 
@@ -44,7 +73,7 @@ export function getMemberMonthlyFee(memberId, options) {
 export function updateMemberMonthlyFee(memberId, monthlyFee) {
   return request(`/api/members/updateMemberMonthlyFee/${memberId}`, {
     method: 'PUT',
-    body: { monthlyFee: Number(monthlyFee) },
+    body: { monthlyFee: Number(monthlyFee) }
   });
 }
 
@@ -55,6 +84,6 @@ export function getMemberDue(memberId, period, options) {
 export function updateMemberDue(memberId, period, { amount, isPaid }) {
   return request(`/api/members/updateMemberDue/${memberId}/${period}`, {
     method: 'PUT',
-    body: { amount: Number(amount), isPaid },
+    body: { amount: Number(amount), isPaid }
   });
 }

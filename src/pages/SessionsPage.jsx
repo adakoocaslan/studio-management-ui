@@ -1,6 +1,6 @@
 // Ders programını filtreler ve yeni veya mevcut oturumun formunu açar.
 import { useCallback, useState } from 'react';
-import { studioDate } from '../api.js';
+import { studioDate, request } from '../api.js';
 import { getLessonTypes, getRooms } from '../services/catalog.service.js';
 import {
   createSession,
@@ -27,7 +27,7 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
   };
   return (
     <section className="panel form-panel">
-      <h2>{session.id ? 'Oturumu düzenle' : 'Yeni oturum'}</h2>
+      <h2>{session.id ? 'Rezervasyonu düzenle' : 'Yeni rezervasyon'}</h2>
       <Resource resource={lessons} empty="Oturum eklemek için kayıtlı bir ders türü gerekiyor.">
         {(lessonOptions) => (
           <Resource resource={trainers} empty="Oturum eklemek için kayıtlı bir eğitmen gerekiyor.">
@@ -46,33 +46,33 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
                   { name: 'time', label: 'Saat', type: 'time', required: true, step: 60 },
                   {
                     name: 'lessonTypeId',
-                    label: 'Ders türü',
+                    label: 'Hizmet türü',
                     type: 'select',
                     required: true,
                     options: lessonOptions,
                   },
                   {
                     name: 'roomId',
-                    label: 'Salon',
+                    label: 'Kayıt odası',
                     type: 'select',
                     required: true,
                     options: rooms,
                   },
                   {
                     name: 'trainerId',
-                    label: 'Eğitmen',
+                    label: 'Ses teknisyeni',
                     type: 'select',
                     required: true,
                     options: trainerOptions,
                   },
                 ]}
-                label={session.id ? 'Oturumu güncelle' : 'Oturumu ekle'}
+                label={session.id ? 'Rezervasyonu güncelle' : 'Rezervasyonu ekle'}
                 onCancel={onCancel}
                 onSave={async (values) => {
                   const saved = await (session.id
                     ? updateSession(session.id, values)
                     : createSession(values));
-                  onSaved(saved);
+                  onSaved({ ...saved, date: values.date });
                 }}
               />
             )}
@@ -105,14 +105,14 @@ export default function SessionsPage({ startCreating = false }) {
     setDate(saved.date);
     setRoomId('');
     setEditing(null);
-    setNotice('Oturum kaydedildi. Kaydın tarihindeki program gösteriliyor.');
+    setNotice('Rezervasyon kaydedildi. Kaydın tarihindeki program gösteriliyor.');
     sessions.reload();
   }
   return (
     <>
       <PageHeading
-        title="Ders Programı"
-        description="Oturumları planlayın, tarih ve salona göre görüntüleyin."
+        title="Rezervasyon Takvimi"
+        description="Kayıt ve prova rezervasyonlarınızı planlayın."
       >
         <button className="button secondary" onClick={sessions.reload}>
           <Icon name="refresh" size={17} />
@@ -126,7 +126,7 @@ export default function SessionsPage({ startCreating = false }) {
           }}
         >
           <Icon name="plus" size={18} />
-          Yeni oturum
+          Yeni rezervasyon
         </button>
       </PageHeading>
       {notice && (
@@ -152,9 +152,9 @@ export default function SessionsPage({ startCreating = false }) {
                 />
               </label>
               <label className="field">
-                <span>Salon filtresi</span>
+                <span>Kayıt odası filtresi</span>
                 <select value={roomId} onChange={(e) => setRoomId(e.target.value)}>
-                  <option value="">Tüm salonlar</option>
+                  <option value="">Tüm kayıt odaları</option>
                   {roomOptions.map((room) => (
                     <option key={room.id} value={room.id}>
                       {room.name}
@@ -195,14 +195,31 @@ export default function SessionsPage({ startCreating = false }) {
       </Resource>
       <section className="panel">
         <div className="panel-heading">
-          <h2>Planlanan dersler</h2>
+          <h2>Planlanan rezervasyonlar</h2>
         </div>
         <Resource
           resource={sessions}
-          empty="Seçilen filtrelere uygun ders bulunmuyor. Farklı bir tarih seçebilir veya filtreleri temizleyebilirsiniz."
+          empty="Seçilen filtrelere uygun rezervasyon bulunmuyor. Farklı bir tarih seçebilir veya filtreleri temizleyebilirsiniz."
         >
           {(data) => (
-            <ScheduleTable
+            <>
+<div style={{display:'flex', gap:8, flexWrap:'wrap', marginBottom:12}}>
+{data.map(session => (
+<button key={session.id} className="button secondary"
+onClick={async () => {
+if (!window.confirm('Rezervasyon silinsin mi?')) return;
+try {
+await request(`/api/sessions/deleteSession/${session.id}`, {method:'DELETE'});
+setEditing(null);
+setNotice('Rezervasyon silindi.');
+sessions.reload();
+} catch(e) { window.alert(e.message); }
+}}>
+Sil: {session.date} {session.time} - {session.room}
+</button>
+))}
+</div>
+<ScheduleTable
               sessions={data}
               showDate
               onEdit={(session) => {
@@ -210,10 +227,12 @@ export default function SessionsPage({ startCreating = false }) {
                 setNotice('');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-            />
+            /></>
           )}
         </Resource>
       </section>
     </>
   );
 }
+
+
