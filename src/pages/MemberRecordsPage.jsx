@@ -1,3 +1,4 @@
+import { deleteMemberDue } from '../services/due.service.js';
 import { useEffect, useState } from 'react';
 import { request } from '../api.js';
 import { getMembers } from '../services/member.service.js';
@@ -17,6 +18,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [dueExists, setDueExists] = useState(false);
   const [ready, setReady] = useState(false);
 
   const base = '/api/members';
@@ -27,13 +29,15 @@ export default function MemberRecordsPage({ kind, memberId }) {
       getSessions().then(setSessions).catch(e => setError(e.message));
   }, [kind]);
 
-  async function load() {
+  async function load(active = () => true) {
     if (!selected) return;
     if (kind === 'registrations') {
       setRegistrations(await request(`${base}/registrations/${selected}`));
     } else {
       const fee = await request(`${base}/getMemberMonthlyFee/${selected}`);
       const due = await request(`${base}/getMemberDue/${selected}/${period}`);
+      if (!active()) return;
+      setDueExists(due.exists === true);
       setMonthlyFee(fee.monthlyFee);
       setAmount(due.amount);
       setIsPaid(due.isPaid);
@@ -46,7 +50,10 @@ export default function MemberRecordsPage({ kind, memberId }) {
     setReady(false);
     setRegistrations([]);
     if (!selected || (kind === 'dues' && !period)) return;
-    load().then(() => setReady(true)).catch(e => setError(e.message));
+    let active = true;
+    load(() => active).then(() => { if (active) setReady(true); })
+      .catch(e => { if (active) setError(e.message); });
+    return () => { active = false; };
   }, [selected, period, kind]);
 
   async function action(work, message) {
@@ -67,8 +74,8 @@ export default function MemberRecordsPage({ kind, memberId }) {
   return (
     <>
       <PageHeading
-        title={kind === 'registrations' ? 'Rezervasyon Kayitlari' : 'Odemeler'}
-        description="Muzisyen kayitlarini ve odemelerini yonetin."
+        title={kind === 'registrations' ? 'Rezervasyon Kayıtları' : 'Ödemeler'}
+        description="Müzisyen kayıtlarını ve ödemelerini yönetin."
       />
 
       {notice && <p className="success">{notice}</p>}
@@ -76,10 +83,10 @@ export default function MemberRecordsPage({ kind, memberId }) {
 
       <section className="panel form-panel">
         <label className="field">
-          <span>Muzisyen seciniz</span>
+          <span>Müzisyen seçiniz</span>
           <select value={selected} disabled={busy}
             onChange={e => setSelected(e.target.value)}>
-            <option value="">Muzisyen sec</option>
+            <option value="">Müzisyen seç</option>
             {members.map(m => (
               <option key={m.id} value={m.id}>
                 {m.name} - #{m.id}
@@ -91,12 +98,12 @@ export default function MemberRecordsPage({ kind, memberId }) {
 
       {selected && kind === 'registrations' && ready && (
         <section className="panel form-panel">
-          <h2>Yeni rezervasyon kaydi</h2>
+          <h2>Yeni rezervasyon kaydı</h2>
           <label className="field">
             <span>Rezervasyon</span>
             <select value={sessionId}
               onChange={e => setSessionId(e.target.value)}>
-              <option value="">Rezervasyon sec</option>
+              <option value="">Rezervasyon seç</option>
               {sessions.map(s => (
                 <option key={s.id} value={s.id}>
                   {s.date} {s.time} - {s.lesson} - {s.room}
@@ -111,12 +118,12 @@ export default function MemberRecordsPage({ kind, memberId }) {
               () => request(`${base}/registrations/${selected}`, {
                 method:'POST',
                 body:{sessionId:Number(sessionId)}
-              }), 'Muzisyen rezervasyona eklendi.'
+              }), 'Müzisyen rezervasyona eklendi.'
             )}>Kaydet</button>
 
           <h2>Mevcut rezervasyonlar</h2>
 
-          {registrations.length === 0 && <p>Kayit bulunmuyor.</p>}
+          {registrations.length === 0 && <p>Kayıt bulunmuyor.</p>}
 
           {registrations.map(r => (
             <article key={r.id} className="catalog-card">
@@ -130,7 +137,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
                       method:'DELETE'
                     }), 'Rezervasyon kaydi silindi.'
                   );
-                }}>Kaydi sil</button>
+                }}>Kaydı sil</button>
             </article>
           ))}
         </section>
@@ -138,17 +145,17 @@ export default function MemberRecordsPage({ kind, memberId }) {
 
       {selected && kind === 'dues' && (
         <section className="panel form-panel">
-          <h2>Odeme yonetimi</h2>
+          <h2>Ödeme yönetimi</h2>
 
           <label className="field">
-            <span>Donem</span>
+            <span>Dönem</span>
             <input type="month" value={period} disabled={busy}
               onChange={e => setPeriod(e.target.value)}/>
           </label>
 
           {ready && <>
             <label className="field">
-              <span>Aylik ucret (TL)</span>
+              <span>Aylık ücret (TL)</span>
               <input type="number" min="0" step="0.01"
                 value={monthlyFee}
                 onChange={e => setMonthlyFee(e.target.value)}/>
@@ -160,22 +167,22 @@ export default function MemberRecordsPage({ kind, memberId }) {
                 () => request(`${base}/updateMemberMonthlyFee/${selected}`, {
                   method:'PUT',
                   body:{monthlyFee:Number(monthlyFee)}
-                }), 'Aylik ucret guncellendi.'
-              )}>Ucreti guncelle</button>
+                }), 'Aylık ücret guncellendi.'
+              )}>Ücreti güncelle</button>
 
             <label className="field">
-              <span>Odeme tutari (TL)</span>
+              <span>Ödeme tutarı (TL)</span>
               <input type="number" min="0" step="0.01"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}/>
             </label>
 
             <label className="field">
-              <span>Odeme durumu</span>
+              <span>Ödeme durumu</span>
               <select value={String(isPaid)}
                 onChange={e => setIsPaid(e.target.value === 'true')}>
                 <option value="false">Bekliyor</option>
-                <option value="true">Odendi</option>
+                <option value="true">Ödendi</option>
               </select>
             </label>
 
@@ -186,7 +193,22 @@ export default function MemberRecordsPage({ kind, memberId }) {
                   method:'PUT',
                   body:{amount:Number(amount),isPaid}
                 }), 'Odeme kaydedildi.'
-              )}>Odemeyi kaydet</button>
+              )}>Ödemeyi kaydet</button>
+
+            {dueExists ? (
+              <button type="button" className="button secondary" disabled={busy}
+                onClick={() => {
+                  const name = members.find(m => String(m.id) === String(selected))?.name || '';
+                  if (!window.confirm(name + ' (#' + selected + ') için ' + period +
+                    ' döneminin kayıtlı aidatı silinsin mi?')) return;
+                  action(async () => {
+                    await deleteMemberDue(selected, period);
+                    setDueExists(false);
+                  }, 'Aidat silindi.');
+                }}>Aidatı sil</button>
+            ) : (
+              <p role="status">Bu dönem için kayıtlı aidat yok. Formdaki tutar kaydedilene kadar taslaktır.</p>
+            )}
           </>}
         </section>
       )}
