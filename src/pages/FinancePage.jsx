@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
-import { request, studioDate, money } from '../api.js';
+import { useEffect, useState, useRef } from 'react';
+import { getReport, getPayments, savePayment } from '../services/finance.service.js';
+import { studioDate, money } from '../api.js';
 
 export default function FinancePage() {
   const [type, setType] = useState('monthly');
@@ -10,17 +11,21 @@ export default function FinancePage() {
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const latest = useRef(0);
+  const [savedPayments, setSavedPayments] = useState([]);
   async function load() {
+    const ticket = ++latest.current;
     setError('');
+    setReport(null);
+    if (!date) return;
     try {
-      const [r, p] = await Promise.all([
-        request(`/api/finance/report?type=${type}&date=${date}`),
-        request('/api/trainer-payments')
-      ]);
+      const [r, p] = await Promise.all([getReport(type, date), getPayments()]);
+      if (ticket !== latest.current) return;
       setReport(r);
       setPayments(p);
+      setSavedPayments(p);
     } catch (e) {
-      setError(e.message);
+      if (ticket === latest.current) setError(e.message);
     }
   }
 
@@ -46,13 +51,7 @@ export default function FinancePage() {
     setNotice('');
 
     try {
-      await request(`/api/trainer-payments/${p.sessionId}`, {
-        method: 'PUT',
-        body: {
-          amount: Number(p.amount),
-          isPaid: p.isPaid
-        }
-      });
+      await savePayment(p);
       setNotice('Teknisyen ödemesi kaydedildi.');
       await load();
     } catch (e) {
@@ -66,10 +65,11 @@ export default function FinancePage() {
     p.date >= report.start && p.date <= report.end
   ) : [];
 
-  const paid = periodPayments.filter(p => p.isPaid)
+  const confirmed = report ? savedPayments.filter(p => p.date >= report.start && p.date <= report.end) : [];
+  const paid = confirmed.filter(p => p.isPaid)
     .reduce((sum,p) => sum + Number(p.amount), 0);
 
-  const pending = periodPayments.filter(p => !p.isPaid)
+  const pending = confirmed.filter(p => !p.isPaid)
     .reduce((sum,p) => sum + Number(p.amount), 0);
 
   return (
@@ -79,14 +79,14 @@ export default function FinancePage() {
 
       <div className="panel form-panel finance-filters">
         <label>Rapor türü</label>
-        <select value={type} disabled={busy}
+        <select disabled={busy} value={type}
           onChange={e => setType(e.target.value)}>
           <option value="monthly">Aylık Rapor</option>
           <option value="weekly">Haftalık Rapor</option>
         </select>
 
         <label>Rapor tarihi</label>
-        <input type="date" value={date} disabled={busy}
+        <input type="date" disabled={busy} value={date}
           onChange={e => e.target.value && setDate(e.target.value)} />
       </div>
 

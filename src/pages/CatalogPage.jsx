@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { request } from '../api.js';
+import { saveCatalog, removeCatalog } from '../services/catalog.service.js';
 import { getRooms, getLessonTypes } from '../services/catalog.service.js';
 import { getTrainers, getTrainerFee, updateTrainerFee } from '../services/trainer.service.js';
 import useResource from '../hooks/useResource.js';
@@ -36,10 +36,8 @@ export default function CatalogPage({ kind }) {
     setBusy(true);
     setError('');
     try {
-      await request(`/api/catalog/${kind}${form.id ? '/' + form.id : ''}`, {
-        method: form.id ? 'PUT' : 'POST',
-        body: { ...form, capacity: Number(form.capacity) },
-      });
+      if (!form.name.trim()) throw new Error('İsim boş olamaz.');
+      await saveCatalog(kind, form);
       setForm(null);
       setNotice('Kayıt başarıyla kaydedildi.');
       items.reload();
@@ -54,7 +52,7 @@ export default function CatalogPage({ kind }) {
     if (!window.confirm(`${item.name} silinsin mi?`)) return;
     setError('');
     try {
-      await request(`/api/catalog/${kind}/${item.id}`, { method: 'DELETE' });
+      await removeCatalog(kind, item.id);
       setForm(null);
       setNotice('Kayıt silindi.');
       items.reload();

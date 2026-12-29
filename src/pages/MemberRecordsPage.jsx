@@ -1,7 +1,7 @@
 import { deleteMemberDue } from '../services/due.service.js';
 import { useEffect, useState } from 'react';
-import { request } from '../api.js';
-import { getMembers } from '../services/member.service.js';
+import { getRegistrations, addRegistration, removeRegistration } from '../services/registration.service.js';
+import { getMembers, getMemberMonthlyFee, getMemberDue, updateMemberMonthlyFee, updateMemberDue } from '../services/member.service.js';
 import { getSessions } from '../services/session.service.js';
 import { PageHeading } from '../components/Feedback.jsx';
 
@@ -21,7 +21,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
   const [dueExists, setDueExists] = useState(false);
   const [ready, setReady] = useState(false);
 
-  const base = '/api/members';
+
 
   useEffect(() => {
     getMembers().then(setMembers).catch(e => setError(e.message));
@@ -32,10 +32,10 @@ export default function MemberRecordsPage({ kind, memberId }) {
   async function load(active = () => true) {
     if (!selected) return;
     if (kind === 'registrations') {
-      setRegistrations(await request(`${base}/registrations/${selected}`));
+      setRegistrations(await getRegistrations(selected));
     } else {
-      const fee = await request(`${base}/getMemberMonthlyFee/${selected}`);
-      const due = await request(`${base}/getMemberDue/${selected}/${period}`);
+      const fee = await getMemberMonthlyFee(selected);
+      const due = await getMemberDue(selected, period);
       if (!active()) return;
       setDueExists(due.exists === true);
       setMonthlyFee(fee.monthlyFee);
@@ -115,10 +115,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
           <button className="button primary"
             disabled={busy || !sessionId}
             onClick={() => action(
-              () => request(`${base}/registrations/${selected}`, {
-                method:'POST',
-                body:{sessionId:Number(sessionId)}
-              }), 'Müzisyen rezervasyona eklendi.'
+              () => addRegistration(selected, sessionId), 'Müzisyen rezervasyona eklendi.'
             )}>Kaydet</button>
 
           <h2>Mevcut rezervasyonlar</h2>
@@ -131,11 +128,9 @@ export default function MemberRecordsPage({ kind, memberId }) {
               <p>{r.date} - {r.time}</p>
               <button className="button secondary" disabled={busy}
                 onClick={() => {
-                  if (!window.confirm('Bu kayit silinsin mi?')) return;
+                  if (!window.confirm('Bu kayıt silinsin mi?')) return;
                   action(
-                    () => request(`${base}/registrations/${selected}/${r.id}`, {
-                      method:'DELETE'
-                    }), 'Rezervasyon kaydi silindi.'
+                    () => removeRegistration(selected, r.id), 'Rezervasyon kaydı silindi.'
                   );
                 }}>Kaydı sil</button>
             </article>
@@ -164,10 +159,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
             <button className="button secondary"
               disabled={busy || monthlyFee === '' || Number(monthlyFee) < 0}
               onClick={() => action(
-                () => request(`${base}/updateMemberMonthlyFee/${selected}`, {
-                  method:'PUT',
-                  body:{monthlyFee:Number(monthlyFee)}
-                }), 'Aylık ücret guncellendi.'
+                () => updateMemberMonthlyFee(selected, monthlyFee), 'Aylık ücret güncellendi.'
               )}>Ücreti güncelle</button>
 
             <label className="field">
@@ -189,10 +181,7 @@ export default function MemberRecordsPage({ kind, memberId }) {
             <button className="button primary"
               disabled={busy || amount === '' || Number(amount) < 0}
               onClick={() => action(
-                () => request(`${base}/updateMemberDue/${selected}/${period}`, {
-                  method:'PUT',
-                  body:{amount:Number(amount),isPaid}
-                }), 'Odeme kaydedildi.'
+                () => updateMemberDue(selected, period, { amount, isPaid }), 'Ödeme kaydedildi.'
               )}>Ödemeyi kaydet</button>
 
             {dueExists ? (
