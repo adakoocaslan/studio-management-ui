@@ -20,7 +20,12 @@ export function getSessionById(id, options) {
 
 // Formdaki saati ve numaraları API’nin beklediği biçime çevirir.
 function toSessionBody(values) {
+  const durationMinutes = Number(values.durationMinutes);
+  if (!Number.isInteger(durationMinutes) || durationMinutes < 1 || durationMinutes > 2147483647) {
+    throw new Error('Süreyi dakika olarak pozitif bir tam sayı girin.');
+  }
   return {
+    durationMinutes,
     date: values.date,
     time: values.time.replace(':', '.'),
     lessonTypeId: Number(values.lessonTypeId),
@@ -35,4 +40,8 @@ export function createSession(values) {
 
 export function updateSession(id, values) {
   return request(`/api/sessions/updateSession/${id}`, { method: 'PUT', body: toSessionBody(values) });
+}
+
+export function deleteSession(id) {
+  return request('/api/sessions/deleteSession/' + id, { method: 'DELETE' });
 }

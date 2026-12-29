@@ -1,9 +1,10 @@
 // Ders programını filtreler ve yeni veya mevcut oturumun formunu açar.
 import { useCallback, useState } from 'react';
-import { studioDate, request } from '../api.js';
+import { studioDate, dateLabel } from '../api.js';
 import { getLessonTypes, getRooms } from '../services/catalog.service.js';
 import {
   createSession,
+  deleteSession,
   getSessionById,
   getSessions,
   updateSession,
@@ -21,6 +22,7 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
   const initial = {
     date: session.date || studioDate(),
     time: session.time?.replace('.', ':') || '19:00',
+    durationMinutes: session.id ? (session.durationMinutes ?? '') : 60,
     lessonTypeId: session.lessonTypeId || '',
     roomId: session.roomId || '',
     trainerId: session.trainerId || '',
@@ -28,9 +30,9 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
   return (
     <section className="panel form-panel">
       <h2>{session.id ? 'Rezervasyonu düzenle' : 'Yeni rezervasyon'}</h2>
-      <Resource resource={lessons} empty="Oturum eklemek için kayıtlı bir ders türü gerekiyor.">
+      <Resource resource={lessons} empty="Rezervasyon için kayıtlı bir hizmet türü gerekiyor.">
         {(lessonOptions) => (
-          <Resource resource={trainers} empty="Oturum eklemek için kayıtlı bir eğitmen gerekiyor.">
+          <Resource resource={trainers} empty="Rezervasyon için kayıtlı bir ses teknisyeni gerekiyor.">
             {(trainerOptions) => (
               <EditForm
                 initial={initial}
@@ -44,6 +46,7 @@ function SessionForm({ session, rooms, onSaved, onCancel }) {
                     max: '9999-12-31',
                   },
                   { name: 'time', label: 'Saat', type: 'time', required: true, step: 60 },
+                  { name: 'durationMinutes', label: 'Süre (dakika)', type: 'number', required: true, min: 1, step: 1, max: 2147483647 },
                   {
                     name: 'lessonTypeId',
                     label: 'Hizmet türü',
@@ -101,6 +104,26 @@ export default function SessionsPage({ startCreating = false }) {
     [date, roomId],
   );
   const sessions = useResource(loadSessions);
+  const [deletingId, setDeletingId] = useState(null);
+
+  async function handleDelete(session) {
+    if (deletingId !== null) return;
+    const details = [dateLabel(session.date), session.time, session.room, session.lesson].join(' · ');
+    if (!window.confirm(details + '\nBu rezervasyon silinsin mi?')) return;
+    setDeletingId(session.id);
+    setNotice('');
+    try {
+      await deleteSession(session.id);
+      setEditing(current => current?.id === session.id ? null : current);
+      setNotice('Rezervasyon silindi.');
+      sessions.reload();
+    } catch (error) {
+      window.alert(error.message);
+    } finally {
+      setDeletingId(null);
+    }
+  }
+
   function onSaved(saved) {
     setDate(saved.date);
     setRoomId('');
@@ -136,7 +159,7 @@ export default function SessionsPage({ startCreating = false }) {
       )}
       <Resource
         resource={rooms}
-        empty="Henüz salon bulunmuyor. Oturum oluşturmak için salon gerekiyor."
+        empty="Önce bir kayıt odası ekleyin."
       >
         {(roomOptions) => (
           <>
@@ -202,24 +225,9 @@ export default function SessionsPage({ startCreating = false }) {
           empty="Seçilen filtrelere uygun rezervasyon bulunmuyor. Farklı bir tarih seçebilir veya filtreleri temizleyebilirsiniz."
         >
           {(data) => (
-            <>
-<div style={{display:'flex', gap:8, flexWrap:'wrap', marginBottom:12}}>
-{data.map(session => (
-<button key={session.id} className="button secondary"
-onClick={async () => {
-if (!window.confirm('Rezervasyon silinsin mi?')) return;
-try {
-await request(`/api/sessions/deleteSession/${session.id}`, {method:'DELETE'});
-setEditing(null);
-setNotice('Rezervasyon silindi.');
-sessions.reload();
-} catch(e) { window.alert(e.message); }
-}}>
-Sil: {session.date} {session.time} - {session.room}
-</button>
-))}
-</div>
-<ScheduleTable
+            <ScheduleTable
+              deletingId={deletingId}
+              onDelete={handleDelete}
               sessions={data}
               showDate
               onEdit={(session) => {
@@ -227,12 +235,10 @@ Sil: {session.date} {session.time} - {session.room}
                 setNotice('');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-            /></>
+            />
           )}
         </Resource>
       </section>
     </>
   );
 }
-
-
